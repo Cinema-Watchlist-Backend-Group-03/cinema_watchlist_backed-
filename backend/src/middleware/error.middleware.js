@@ -1,34 +1,11 @@
-const jwt = require('jsonwebtoken');
+function errorMiddleware(error, req, res, next) {
+    if (res.headersSent) return next(error);
 
-const authenticateToken = (req, res, next) => {
-    try {
-        // Get token from Authorization header
-        const authHeader = req.headers.authorization;
+    const statusCode = Number(error.statusCode) || 500;
+    const message = statusCode >= 500 ? 'Internal server error.' : error.message;
 
-        const token = authHeader && authHeader.split(' ')[1];
+    if (statusCode >= 500) console.error(error);
+    return res.status(statusCode).json({ success: false, message });
+}
 
-        // Check if token exists
-        if (!token) {
-            return res.status(401).json({
-                success: false,
-                message: 'Access denied. No token provided.'
-            });
-        }
-
-        // Verify token
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-        // Store user information in request
-        req.user = decoded;
-
-        next();
-
-    } catch (error) {
-        return res.status(403).json({
-            success: false,
-            message: 'Invalid or expired token.'
-        });
-    }
-};
-
-module.exports = authenticateToken;
+module.exports = errorMiddleware;

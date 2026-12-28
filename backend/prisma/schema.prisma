@@ -1,0 +1,269 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model booking_seats {
+  id         Int      @id @default(autoincrement())
+  booking_id Int
+  seat_id    Int
+  is_active  Boolean  @default(true)
+  bookings   bookings @relation(fields: [booking_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_booking_seats_booking")
+  seats      seats    @relation(fields: [seat_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_booking_seats_seat")
+
+  @@unique([booking_id, seat_id], map: "unique_booking_seat")
+  @@index([seat_id], map: "idx_booking_seats_seat_id")
+}
+
+model bookings {
+  id             Int             @id @default(autoincrement())
+  user_id        Int
+  showtime_id    Int
+  booking_code   String          @unique @db.VarChar(30)
+  customer_name  String          @db.VarChar(100)
+  phone          String          @db.VarChar(20)
+  total_price    Decimal         @db.Decimal(10, 2)
+  booking_status String          @default("pending") @db.VarChar(20)
+  created_at     DateTime?       @default(now()) @db.Timestamptz(6)
+  booking_seats  booking_seats[]
+  showtimes      showtimes       @relation(fields: [showtime_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bookings_showtime")
+  users          users           @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_bookings_user")
+  payments       payments[]
+  tickets        tickets[]
+
+  @@index([showtime_id], map: "idx_bookings_showtime_id")
+  @@index([user_id], map: "idx_bookings_user_id")
+}
+
+model comments {
+  id           Int       @id @default(autoincrement())
+  user_id      Int
+  movie_id     Int
+  comment_text String
+  created_at   DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime? @default(now()) @db.Timestamptz(6)
+  movies       movies    @relation(fields: [movie_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_comments_movie")
+  users        users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_comments_user")
+
+  @@index([movie_id], map: "idx_comments_movie_id")
+  @@index([user_id], map: "idx_comments_user_id")
+}
+
+model feedback {
+  id         Int       @id @default(autoincrement())
+  user_id    Int
+  subject    String?   @db.VarChar(200)
+  message    String
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_feedback_user")
+
+  @@index([user_id], map: "idx_feedback_user_id")
+}
+
+model movies {
+  id              Int               @id @default(autoincrement())
+  title           String            @db.VarChar(200)
+  description     String?
+  genre           String?           @db.VarChar(100)
+  duration        Int?
+  poster_url      String?
+  release_date    DateTime?         @db.Date
+  created_at      DateTime?         @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime?         @default(now()) @db.Timestamptz(6)
+  comments        comments[]
+  movie_genres    movie_genres[]
+  ratings         ratings[]
+  reviews         reviews[]
+  showtimes       showtimes[]
+  watchlist_items watchlist_items[]
+}
+
+model genres {
+  id           Int            @id @default(autoincrement())
+  name         String         @unique @db.VarChar(80)
+  created_at   DateTime?      @default(now()) @db.Timestamptz(6)
+  movie_genres movie_genres[]
+}
+
+model movie_genres {
+  movie_id Int
+  genre_id Int
+  genres   genres @relation(fields: [genre_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  movies   movies @relation(fields: [movie_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([movie_id, genre_id])
+  @@index([genre_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model ratings {
+  id         Int       @id @default(autoincrement())
+  user_id    Int
+  movie_id   Int
+  rating     Int
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @db.Timestamptz(6)
+  movies     movies    @relation(fields: [movie_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_ratings_movie")
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_ratings_user")
+
+  @@unique([user_id, movie_id], map: "unique_user_movie_rating")
+  @@index([movie_id], map: "idx_ratings_movie_id")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model resale_transactions {
+  id                                         Int             @id @default(autoincrement())
+  resale_id                                  Int             @unique(map: "unique_resale_transaction")
+  buyer_id                                   Int
+  seller_id                                  Int
+  sale_price                                 Decimal         @db.Decimal(10, 2)
+  commission                                 Decimal         @db.Decimal(10, 2)
+  seller_amount                              Decimal         @db.Decimal(10, 2)
+  transaction_status                         String          @default("pending") @db.VarChar(20)
+  created_at                                 DateTime?       @default(now()) @db.Timestamptz(6)
+  payments                                   payments[]
+  users_resale_transactions_buyer_idTousers  users           @relation("resale_transactions_buyer_idTousers", fields: [buyer_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_transactions_buyer")
+  resales                                    resale_listings @relation(fields: [resale_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_transactions_resale")
+  users_resale_transactions_seller_idTousers users           @relation("resale_transactions_seller_idTousers", fields: [seller_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_transactions_seller")
+
+  @@index([buyer_id], map: "idx_resale_transactions_buyer_id")
+  @@index([seller_id], map: "idx_resale_transactions_seller_id")
+}
+
+model reviews {
+  id           Int       @id @default(autoincrement())
+  user_id      Int
+  movie_id     Int
+  review_title String?   @db.VarChar(200)
+  review_text  String
+  created_at   DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime? @default(now()) @db.Timestamptz(6)
+  movies       movies    @relation(fields: [movie_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_reviews_movie")
+  users        users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_reviews_user")
+
+  @@index([movie_id], map: "idx_reviews_movie_id")
+  @@index([user_id], map: "idx_reviews_user_id")
+}
+
+model seats {
+  id            Int             @id @default(autoincrement())
+  showtime_id   Int
+  seat_number   String          @db.VarChar(10)
+  is_available  Boolean?        @default(true)
+  created_at    DateTime?       @default(now()) @db.Timestamptz(6)
+  booking_seats booking_seats[]
+  showtimes     showtimes       @relation(fields: [showtime_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_seats_showtime")
+  tickets       tickets[]
+
+  @@unique([showtime_id, seat_number], map: "unique_seat_per_showtime")
+}
+
+model showtimes {
+  id           Int        @id @default(autoincrement())
+  movie_id     Int
+  show_date    DateTime   @db.Date
+  start_time   DateTime   @db.Time(6)
+  ticket_price Decimal    @db.Decimal(10, 2)
+  created_at   DateTime?  @default(now()) @db.Timestamptz(6)
+  bookings     bookings[]
+  seats        seats[]
+  movies       movies     @relation(fields: [movie_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_showtimes_movie")
+}
+
+model tickets {
+  id              Int               @id @default(autoincrement())
+  booking_id      Int
+  seat_id         Int
+  ticket_code     String            @unique @db.VarChar(50)
+  ticket_status   String            @default("valid") @db.VarChar(20)
+  created_at      DateTime?         @default(now()) @db.Timestamptz(6)
+  owner_id        Int
+  resale_listings resale_listings[]
+  bookings        bookings          @relation(fields: [booking_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_tickets_booking")
+  seats           seats             @relation(fields: [seat_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_tickets_seat")
+  users           users             @relation(fields: [owner_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([booking_id, seat_id], map: "unique_ticket_booking_seat")
+}
+
+model users {
+  id                                                       Int                   @id @default(autoincrement())
+  full_name                                                String                @db.VarChar(100)
+  email                                                    String                @unique @db.VarChar(150)
+  password_hash                                            String                @db.VarChar(255)
+  created_at                                               DateTime?             @default(now()) @db.Timestamptz(6)
+  updated_at                                               DateTime?             @default(now()) @db.Timestamptz(6)
+  role                                                     String                @default("user") @db.VarChar(20)
+  bookings                                                 bookings[]
+  comments                                                 comments[]
+  feedback                                                 feedback[]
+  notifications                                            notifications[]
+  ratings                                                  ratings[]
+  resale_listings                                          resale_listings[]
+  resale_transactions_resale_transactions_buyer_idTousers  resale_transactions[] @relation("resale_transactions_buyer_idTousers")
+  resale_transactions_resale_transactions_seller_idTousers resale_transactions[] @relation("resale_transactions_seller_idTousers")
+  reviews                                                  reviews[]
+  tickets                                                  tickets[]
+  watchlist_items                                          watchlist_items[]
+}
+
+model notifications {
+  id         BigInt    @id @default(autoincrement())
+  user_id    Int
+  title      String    @db.VarChar(150)
+  message    String
+  type       String    @db.VarChar(50)
+  is_read    Boolean?  @default(false)
+  created_at DateTime? @default(now()) @db.Timestamp(6)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id, is_read], map: "idx_notifications_user_unread")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model payments {
+  id                    BigInt               @id @default(autoincrement())
+  booking_id            Int?
+  resale_transaction_id Int?
+  amount                Decimal              @db.Decimal(10, 2)
+  payment_method        String               @db.VarChar(50)
+  payment_status        String               @default("pending") @db.VarChar(20)
+  transaction_reference String?              @unique @db.VarChar(100)
+  paid_at               DateTime?            @db.Timestamp(6)
+  created_at            DateTime?            @default(now()) @db.Timestamp(6)
+  bookings              bookings?            @relation(fields: [booking_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  resale_transactions   resale_transactions? @relation(fields: [resale_transaction_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model resale_listings {
+  id                  Int                  @id(map: "resales_pkey") @default(autoincrement())
+  ticket_id           Int
+  seller_id           Int
+  resale_price        Decimal              @db.Decimal(10, 2)
+  resale_status       String               @default("available") @db.VarChar(20)
+  created_at          DateTime?            @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime?            @default(now()) @db.Timestamptz(6)
+  users               users                @relation(fields: [seller_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_resales_seller")
+  tickets             tickets              @relation(fields: [ticket_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_resales_ticket")
+  resale_transactions resale_transactions?
+
+  @@index([seller_id], map: "idx_resales_seller_id")
+}
+
+model watchlist_items {
+  id       Int       @id(map: "watchlists_pkey") @default(autoincrement())
+  user_id  Int
+  movie_id Int
+  added_at DateTime? @default(now()) @db.Timestamptz(6)
+  movies   movies    @relation(fields: [movie_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_watchlists_movie")
+  users    users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_watchlists_user")
+
+  @@unique([user_id, movie_id], map: "unique_user_movie")
+  @@index([movie_id], map: "idx_watchlists_movie_id")
+}

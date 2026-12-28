@@ -1,10 +1,7 @@
 
-require('dotenv').config();
-
 const app = require('./app');
-const { connectDB } = require('./config/database');
-
-const PORT = process.env.PORT || 5000;
+const { connectDB, disconnectDB } = require('./config/database');
+const env = require('./config/env');
 
 const startServer = async () => {
     try {
@@ -12,9 +9,20 @@ const startServer = async () => {
         await connectDB();
 
         // Start Express Server
-        app.listen(PORT, () => {
-            console.log(`Server is running on port ${PORT}`);
+        const server = app.listen(env.port, () => {
+            console.log('================================');
+            console.log(' Server started successfully!');
+            console.log(` Local: http://localhost:${env.port}`);
+            console.log(` Browser: http://127.0.0.1:${env.port}`);
+            console.log('================================');
         });
+
+        const shutdown = () => server.close(async () => {
+            await disconnectDB();
+            process.exit(0);
+        });
+        process.once('SIGINT', shutdown);
+        process.once('SIGTERM', shutdown);
 
     } catch (error) {
         console.error('Failed to start server:', error.message);
@@ -22,4 +30,6 @@ const startServer = async () => {
     }
 };
 
-startServer();
+if (require.main === module) startServer();
+
+module.exports = { startServer };
