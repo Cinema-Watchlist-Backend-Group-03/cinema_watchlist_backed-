@@ -1,6 +1,7 @@
 const crypto = require('node:crypto');
 const { prisma } = require('../config/database');
 const { httpError, parseId, handlePrismaError } = require('../utils/errors');
+const { notifyAdmins } = require('./admin-notification.service');
 
 const include = { showtimes: { include: { movies: true } }, booking_seats: { include: { seats: true } }, tickets: true };
 
@@ -16,7 +17,7 @@ async function create(input = {}, userId) {
     if (typeof input.phone !== 'string' || !input.phone.trim() || input.phone.trim().length > 20) throw httpError(400, 'A valid phone number is required.');
 
     try {
-        return await prisma.$transaction(async (tx) => {
+        const booking = await prisma.$transaction(async (tx) => {
             const showtime = await tx.showtimes.findUnique({ where: { id: showtimeId } });
             if (!showtime) throw httpError(404, 'Showtime not found.');
             const showtimeAt = new Date(showtime.show_date);
@@ -46,6 +47,16 @@ async function create(input = {}, userId) {
             });
             return { ...booking, payment_mode: 'demo_simulated' };
         }, { isolationLevel: 'Serializable' });
+        try {
+            await notifyAdmins({
+                title: 'New booking',
+                message: `Booking ${booking.booking_code} was created for ${booking.showtimes.movies.title}.`,
+                type: 'booking',
+            });
+        } catch (error) {
+            console.error('Could not create admin booking notification:', error.message);
+        }
+        return booking;
     } catch (error) { throw handlePrismaError(error); }
 }
 

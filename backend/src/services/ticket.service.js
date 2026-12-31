@@ -1,7 +1,7 @@
 const { prisma } = require('../config/database');
 const { httpError, parseId, handlePrismaError } = require('../utils/errors');
 
-const include = { bookings: { include: { showtimes: { include: { movies: true } } } }, seats: { include: { showtimes: true } }, resales: true };
+const include = { bookings: { include: { showtimes: { include: { movies: true } } } }, seats: { include: { showtimes: true } }, resale_listings: true };
 
 async function listMine(userId) {
     return prisma.tickets.findMany({ where: { bookings: { user_id: parseId(userId) } }, include, orderBy: { created_at: 'desc' } });

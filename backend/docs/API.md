@@ -19,6 +19,17 @@ Successful responses contain `success`, `message`, and `data`. Error responses c
 
 Health returns HTTP `200` with `data.status = "ok"` and `data.database = "connected"`. If PostgreSQL is unavailable, it returns HTTP `503`.
 
+## Admin dashboard
+
+| Method | Endpoint | Auth | Request |
+|---|---|---|---|
+| GET | `/api/admin/summary` | Admin | Aggregated booking, ticket, movie, rating, and user counts for the dashboard; booking value is simulated and is not collected revenue |
+| GET | `/api/admin/notifications?limit=20` | Admin | Recent notifications for the current administrator and unread count |
+| PATCH | `/api/admin/notifications/:notificationId/read` | Admin | Marks one notification as read |
+| PATCH | `/api/admin/notifications/read-all` | Admin | Marks all current administrator notifications as read |
+
+The summary is read-only. Branch comparisons are omitted because the current database schema does not store cinema locations. Customer sign-ins and created bookings add notifications to each administrator's inbox. Notification messages exclude passwords and phone numbers.
+
 ## Users
 
 User list and administration require an Admin token. Regular users can read and edit their own profile. Password hashes are never returned.

@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const { prisma } = require('../config/database');
 const env = require('../config/env');
 const { httpError } = require('../utils/errors');
+const { notifyAdmins } = require('./admin-notification.service');
 
 function validateCredentials(input = {}, includeName = false) {
     if (includeName && (typeof input.full_name !== 'string' || !input.full_name.trim())) {
@@ -49,6 +50,18 @@ async function login(input = {}) {
         expiresIn: env.jwtExpiresIn,
         algorithm: 'HS256',
     });
+
+    if (user.role === 'user') {
+        try {
+            await notifyAdmins({
+                title: 'Customer signed in',
+                message: `${user.full_name} signed in to Cinema Watchlist.`,
+                type: 'login',
+            });
+        } catch (error) {
+            console.error('Could not create admin login notification:', error.message);
+        }
+    }
 
     return { token, user: publicUser };
 }

@@ -2,7 +2,7 @@ const { prisma } = require('../config/database');
 const { httpError, parseId, handlePrismaError } = require('../utils/errors');
 
 async function list(userId) {
-    return prisma.watchlists.findMany({
+    return prisma.watchlist_items.findMany({
         where: { user_id: parseId(userId, 'user_id') },
         include: { movies: true },
         orderBy: { added_at: 'desc' },
@@ -11,7 +11,7 @@ async function list(userId) {
 
 async function add(userId, movieId) {
     try {
-        return await prisma.watchlists.create({
+        return await prisma.watchlist_items.create({
             data: { user_id: parseId(userId, 'user_id'), movie_id: parseId(movieId, 'movie_id') },
             include: { movies: true },
         });
@@ -22,7 +22,7 @@ async function add(userId, movieId) {
 }
 
 async function remove(userId, movieId) {
-    const result = await prisma.watchlists.deleteMany({
+    const result = await prisma.watchlist_items.deleteMany({
         where: { user_id: parseId(userId, 'user_id'), movie_id: parseId(movieId, 'movie_id') },
     });
     if (!result.count) throw httpError(404, 'Watchlist item not found.');

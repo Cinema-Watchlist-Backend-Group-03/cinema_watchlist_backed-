@@ -16,6 +16,7 @@ const reviewRoutes = require('./routes/review.routes');
 const commentRoutes = require('./routes/comment.routes');
 const feedbackRoutes = require('./routes/feedback.routes');
 const resaleRoutes = require('./routes/resale.routes');
+const adminRoutes = require('./routes/admin.routes');
 const errorMiddleware = require('./middleware/error.middleware');
 
 const app = express();
@@ -33,6 +34,7 @@ app.use(express.json({ limit: '100kb' }));
 
 // Authentication Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/admin', adminRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/health', healthRoutes);
 app.use('/api/movies', movieRoutes);
